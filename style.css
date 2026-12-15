@@ -1,0 +1,17 @@
+:root {
+    --brand: rgba(219, 169, 39, .8);
+}
+
+.bg-brand {
+    background: var(--brand);
+}
+
+.avatar {
+    width: 32px;
+    height: 32px;
+    object-fit: cover;
+}
+
+body {
+    background: #efefef;
+}
