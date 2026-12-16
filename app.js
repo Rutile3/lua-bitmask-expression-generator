@@ -131,7 +131,7 @@
 
     // 範囲固定のON/OFF
     els.useRange.addEventListener('change', () => {
-        els.rangeRow.style.display = els.useRange.checked ? 'grid' : 'none';
+        els.rangeRow.style.display = els.useRange.checked ? 'flex' : 'none';
         if (els.useRange.checked) {
             const xs = parseSet(els.set.value);
             if (xs.length) {
