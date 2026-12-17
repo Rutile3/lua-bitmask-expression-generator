@@ -3,6 +3,7 @@
 // すべてIIFE内に閉じてグローバル漏れを防止
 (() => {
     const OUTPUT_EMPTY = '—';
+    const SAMPLE_SET = '-4, -2, 1, 3, 5';
 
     // ------- DOMヘルパ
     const $ = (sel) => document.querySelector(sel);
@@ -16,6 +17,7 @@
         minX: $('#minX'),
         maxX: $('#maxX'),
         gen: $('#gen'),
+        sample: $('#sample'),
         clear: $('#clear'),
         msg: $('#msg'),
         out: {
@@ -187,6 +189,11 @@
         }
     });
 
+    els.sample.addEventListener('click', () => {
+        els.set.value = SAMPLE_SET;
+        els.set.focus();
+    });
+
     // クリア
     els.clear.addEventListener('click', () => {
         els.set.value = '';
@@ -208,6 +215,6 @@
     );
 
     // デモ初期値
-    els.set.value = '-4, -2, 1, 3, 5';
+    els.set.value = SAMPLE_SET;
     els.gen.click();
 })();
