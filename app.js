@@ -3,6 +3,7 @@
 // すべてIIFE内に閉じてグローバル漏れを防止
 (() => {
     const OUTPUT_EMPTY = '—';
+    const SAMPLE_SET = '-4, -2, 1, 3, 5';
 
     // ------- DOMヘルパ
     const $ = (sel) => document.querySelector(sel);
@@ -16,6 +17,7 @@
         minX: $('#minX'),
         maxX: $('#maxX'),
         gen: $('#gen'),
+        sample: $('#sample'),
         clear: $('#clear'),
         msg: $('#msg'),
         out: {
@@ -97,7 +99,10 @@
         }
 
         const btn = document.querySelector(`.copy[data-copy="${id}"]`);
-        if (btn) btn.disabled = (v === OUTPUT_EMPTY);
+        if (btn) {
+            resetCopyButton(btn);
+            btn.disabled = (v === OUTPUT_EMPTY);
+        }
     }
 
     function renderOutput(r) {
@@ -116,15 +121,35 @@
         }
     }
 
-    async function copyFrom(id) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const t = (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)
-            ? el.value
-            : el.textContent;
+    const copyStates = new WeakMap();
 
-        if (!t || t === OUTPUT_EMPTY) return;
-        try { await navigator.clipboard.writeText(t); } catch { }
+    function resetCopyButton(button) {
+        const state = copyStates.get(button);
+        if (!state) return;
+        clearTimeout(state.timer);
+        copyStates.delete(button);
+        button.textContent = 'コピー';
+    }
+
+    async function copyFrom(button) {
+        const value = els.out[button.dataset.copy].value;
+        if (!value || value === OUTPUT_EMPTY) return;
+
+        resetCopyButton(button);
+        const state = {};
+        copyStates.set(button, state);
+        let message;
+        try {
+            await navigator.clipboard.writeText(value);
+            message = 'コピーしました';
+        } catch {
+            message = 'コピー失敗';
+        }
+
+        // 連打や再生成、クリアの前に開始したコピーの結果は表示しない。
+        if (copyStates.get(button) !== state) return;
+        button.textContent = message;
+        state.timer = setTimeout(() => resetCopyButton(button), 2000);
     }
 
     // ===== イベント類 =====
@@ -164,8 +189,12 @@
         }
     });
 
-    // クリア
-    els.clear.addEventListener('click', () => {
+    els.sample.addEventListener('click', () => {
+        els.set.value = SAMPLE_SET;
+        els.set.focus();
+    });
+
+    function resetForm() {
         els.set.value = '';
         els.useRange.checked = false;
         els.rangeRow.style.display = 'none';
@@ -174,14 +203,17 @@
         els.msg.textContent = '';
         ['constDec', 'constBin', 'offset', 'luaReadable', 'luaCompact']
             .forEach(id => setText(id, OUTPUT_EMPTY));
-    });
+    }
+
+    els.clear.addEventListener('click', resetForm);
 
     // コピー
     $$('.copy').forEach(
-        b => b.addEventListener('click', e => copyFrom(e.currentTarget.dataset.copy))
+        b => {
+            b.setAttribute('aria-live', 'polite');
+            b.addEventListener('click', () => copyFrom(b));
+        }
     );
 
-    // デモ初期値
-    els.set.value = '-4, -2, 1, 3, 5';
-    els.gen.click();
+    resetForm();
 })();
