@@ -97,7 +97,10 @@
         }
 
         const btn = document.querySelector(`.copy[data-copy="${id}"]`);
-        if (btn) btn.disabled = (v === OUTPUT_EMPTY);
+        if (btn) {
+            resetCopyButton(btn);
+            btn.disabled = (v === OUTPUT_EMPTY);
+        }
     }
 
     function renderOutput(r) {
@@ -116,15 +119,35 @@
         }
     }
 
-    async function copyFrom(id) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const t = (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)
-            ? el.value
-            : el.textContent;
+    const copyStates = new WeakMap();
 
-        if (!t || t === OUTPUT_EMPTY) return;
-        try { await navigator.clipboard.writeText(t); } catch { }
+    function resetCopyButton(button) {
+        const state = copyStates.get(button);
+        if (!state) return;
+        clearTimeout(state.timer);
+        copyStates.delete(button);
+        button.textContent = 'コピー';
+    }
+
+    async function copyFrom(button) {
+        const value = els.out[button.dataset.copy].value;
+        if (!value || value === OUTPUT_EMPTY) return;
+
+        resetCopyButton(button);
+        const state = {};
+        copyStates.set(button, state);
+        let message;
+        try {
+            await navigator.clipboard.writeText(value);
+            message = 'コピーしました';
+        } catch {
+            message = 'コピー失敗';
+        }
+
+        // 連打や再生成、クリアの前に開始したコピーの結果は表示しない。
+        if (copyStates.get(button) !== state) return;
+        button.textContent = message;
+        state.timer = setTimeout(() => resetCopyButton(button), 2000);
     }
 
     // ===== イベント類 =====
@@ -178,7 +201,10 @@
 
     // コピー
     $$('.copy').forEach(
-        b => b.addEventListener('click', e => copyFrom(e.currentTarget.dataset.copy))
+        b => {
+            b.setAttribute('aria-live', 'polite');
+            b.addEventListener('click', () => copyFrom(b));
+        }
     );
 
     // デモ初期値
