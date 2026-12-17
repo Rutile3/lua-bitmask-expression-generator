@@ -194,8 +194,7 @@
         els.set.focus();
     });
 
-    // クリア
-    els.clear.addEventListener('click', () => {
+    function resetForm() {
         els.set.value = '';
         els.useRange.checked = false;
         els.rangeRow.style.display = 'none';
@@ -204,7 +203,9 @@
         els.msg.textContent = '';
         ['constDec', 'constBin', 'offset', 'luaReadable', 'luaCompact']
             .forEach(id => setText(id, OUTPUT_EMPTY));
-    });
+    }
+
+    els.clear.addEventListener('click', resetForm);
 
     // コピー
     $$('.copy').forEach(
@@ -214,7 +215,5 @@
         }
     );
 
-    // デモ初期値
-    els.set.value = SAMPLE_SET;
-    els.gen.click();
+    resetForm();
 })();
